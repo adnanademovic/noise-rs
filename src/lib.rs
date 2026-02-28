@@ -24,3 +24,5 @@ pub mod math;
 mod noise_fns;
 pub mod permutationtable;
 pub mod utils;
+
+type Number = fixed::types::I112F16;

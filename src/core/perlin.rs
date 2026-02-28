@@ -1,12 +1,55 @@
 use crate::{
     math::{
-        interpolate::linear,
+        interpolate::{linear, linear_fixed},
         s_curve::quintic::Quintic,
         vectors::{Vector2, Vector3, Vector4},
     },
     permutationtable::NoiseHasher,
+    Number,
 };
 use core::f64;
+
+#[inline(always)]
+pub fn perlin_1d_fixed<NH>(point: Number, hasher: &NH) -> Number
+where
+    NH: NoiseHasher + ?Sized,
+{
+    // Unscaled range of linearly interpolated perlin noise should be (-sqrt(N)/2, sqrt(N)/2).
+    // Need to invert this value and multiply the unscaled result by the value to get a scaled
+    // range of (-1, 1).
+    //
+    // 1/(sqrt(N)/2), N=1 -> 2/sqrt(1) -> 2
+    const SCALE_FACTOR: Number = Number::const_from_int(2);
+
+    let corner_fixed = point.floor();
+    let corner = corner_fixed.to_num::<isize>();
+    let distance = point - corner_fixed;
+
+    macro_rules! call_gradient(
+        ($x_offset:expr) => {
+            {
+                let offset = distance - const { Number::const_from_int($x_offset) };
+                match hasher.hash(&[corner + $x_offset]) & 0b1 {
+                    0 =>  offset, // ( 1 )
+                    1 => -offset, // (-1 )
+                    _ => unreachable!(),
+                }
+            }
+        }
+    );
+
+    let g0 = call_gradient!(0);
+    let g1 = call_gradient!(1);
+
+    let curve = distance.map_quintic();
+
+    let result = linear_fixed(g0, g1, curve) * SCALE_FACTOR;
+
+    // At this point, we should be really damn close to the (-1, 1) range, but some float errors
+    // could have accumulated, so let's just clamp the results to (-1, 1) to cut off any
+    // outliers and return it.
+    result.clamp(Number::NEG_ONE, Number::ONE)
+}
 
 #[inline(always)]
 pub fn perlin_1d<NH>(point: f64, hasher: &NH) -> f64
@@ -47,6 +90,59 @@ where
     // could have accumulated, so let's just clamp the results to (-1, 1) to cut off any
     // outliers and return it.
     result.clamp(-1.0, 1.0)
+}
+
+#[inline(always)]
+pub fn perlin_2d_fixed<NH>(point: Vector2<Number>, hasher: &NH) -> Number
+where
+    NH: NoiseHasher + ?Sized,
+{
+    // Unscaled range of linearly interpolated perlin noise should be (-sqrt(N)/2, sqrt(N)/2).
+    // Need to invert this value and multiply the unscaled result by the value to get a scaled
+    // range of (-1, 1).
+    //
+    // 1/(sqrt(N)/2), N=2 -> 2/sqrt(2)
+    const SCALE_FACTOR: Number = Number::SQRT_2;
+
+    let corner_fixed = point.map(|v| v.floor());
+    let corner = corner_fixed.map(|v| v.to_num::<isize>());
+    let distance = point - corner_fixed;
+
+    macro_rules! call_gradient(
+        ($x:expr, $y:expr) => {
+            {
+                let offset = Vector2::new($x, $y);
+                let offset_fixed = Vector2::new(const {Number::const_from_int($x)}, const {Number::const_from_int($y)});
+                let point = distance - offset_fixed;
+
+                match hasher.hash(&(corner + offset).into_array()) & 0b11 {
+                    0 =>  point.x + point.y, // ( 1,  1)
+                    1 => -point.x + point.y, // (-1,  1)
+                    2 =>  point.x - point.y, // ( 1, -1)
+                    3 => -point.x - point.y, // (-1, -1)
+                    _ => unreachable!(),
+                }
+            }
+        }
+    );
+
+    let g00 = call_gradient!(0, 0);
+    let g10 = call_gradient!(1, 0);
+    let g01 = call_gradient!(0, 1);
+    let g11 = call_gradient!(1, 1);
+
+    let curve = distance.map(|v| v.map_quintic());
+
+    let result = linear_fixed(
+        linear_fixed(g00, g01, curve.y),
+        linear_fixed(g10, g11, curve.y),
+        curve.x,
+    ) * SCALE_FACTOR;
+
+    // At this point, we should be really damn close to the (-1, 1) range, but some float errors
+    // could have accumulated, so let's just clamp the results to (-1, 1) to cut off any
+    // outliers and return it.
+    result.clamp(Number::NEG_ONE, Number::ONE)
 }
 
 #[inline(always)]

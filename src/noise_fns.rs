@@ -1,3 +1,5 @@
+use crate::Number;
+
 pub use self::{
     cache::*, combiners::*, generators::*, modifiers::*, selectors::*, transformers::*,
 };
@@ -25,6 +27,10 @@ mod transformers;
 /// * Combining the output values from two noise functions in various ways.
 pub trait NoiseFn<T, const DIM: usize> {
     fn get(&self, point: [T; DIM]) -> f64;
+}
+
+pub trait NoiseFnFixed<T, const DIM: usize> {
+    fn get(&self, point: [T; DIM]) -> Number;
 }
 
 impl<T, M, const DIM: usize> NoiseFn<T, DIM> for &M

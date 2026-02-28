@@ -1,5 +1,7 @@
 use core::ops::{Add, Mul, Sub};
 
+use crate::Number;
+
 /// Performs linear interpolation between two values.
 #[inline(always)]
 pub fn linear<T>(a: T, b: T, alpha: f64) -> T
@@ -7,6 +9,15 @@ where
     T: Mul<f64, Output = T> + Add<Output = T>,
 {
     b * alpha + a * (1.0 - alpha)
+}
+
+/// Performs linear interpolation between two values.
+#[inline(always)]
+pub fn linear_fixed<T>(a: T, b: T, alpha: Number) -> T
+where
+    T: Mul<Number, Output = T> + Add<Output = T>,
+{
+    b * alpha + a * (Number::ONE - alpha)
 }
 
 /// Performs cubic interpolation between two values bound between two other

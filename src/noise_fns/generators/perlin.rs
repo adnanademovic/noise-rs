@@ -2,6 +2,7 @@ use crate::{
     core::perlin::*,
     noise_fns::{NoiseFn, Seedable},
     permutationtable::PermutationTable,
+    NoiseFnFixed, Number, Vector2,
 };
 
 /// Noise function that outputs 1/2/3/4-dimensional Perlin noise.
@@ -55,10 +56,24 @@ impl NoiseFn<f64, 1> for Perlin {
     }
 }
 
+/// 1-dimensional perlin noise
+impl NoiseFnFixed<Number, 1> for Perlin {
+    fn get(&self, point: [Number; 1]) -> Number {
+        perlin_1d_fixed(point[0], &self.perm_table)
+    }
+}
+
 /// 2-dimensional perlin noise
 impl NoiseFn<f64, 2> for Perlin {
     fn get(&self, point: [f64; 2]) -> f64 {
         perlin_2d(point.into(), &self.perm_table)
+    }
+}
+
+/// 2-dimensional perlin noise
+impl NoiseFnFixed<Number, 2> for Perlin {
+    fn get(&self, [x, y]: [Number; 2]) -> Number {
+        perlin_2d_fixed(Vector2::new(x, y), &self.perm_table)
     }
 }
 

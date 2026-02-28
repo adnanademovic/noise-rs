@@ -1,4 +1,4 @@
-use crate::math::vectors::*;
+use crate::{math::vectors::*, Number};
 use num_traits::Float;
 
 /// Quintic Interpolation Trait
@@ -26,6 +26,17 @@ impl Quintic for f64 {
         let x = self.clamp(0.0, 1.0);
 
         x * x * x * (x * (x * 6.0 - 15.0) + 10.0)
+    }
+}
+
+impl Quintic for Number {
+    fn map_quintic(&self) -> Self {
+        let x = (*self).clamp(Number::ZERO, Number::ONE);
+
+        x * x
+            * x
+            * (x * (x * const { Number::const_from_int(6) } - const { Number::const_from_int(15) })
+                + const { Number::const_from_int(10) })
     }
 }
 
